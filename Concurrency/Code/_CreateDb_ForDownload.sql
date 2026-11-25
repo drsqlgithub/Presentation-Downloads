@@ -36,7 +36,7 @@ GO
 --REQUIRES AcceleratedDatabaseRecovery to be on;
 :setvar OptimizedLocking2025 OFF
 
-:setvar databaseSize 30MB
+:setvar databaseSize 1GB
 :setvar databaseMaxSize 2GB
 :setvar logSize 1GB
 :setvar logMaxSize 2GB

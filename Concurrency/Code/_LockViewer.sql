@@ -51,8 +51,8 @@ DECLARE @spidToWatch table (spid int);
 
 -- Step 2: Insert specific session IDs to monitor (77 and 66 in this example)
 -- You can change these numbers or leave them out to monitor all sessions
-INSERT INTO @spidToWatch(spid)
-VALUES (74),(77)
+--INSERT INTO @spidToWatch(spid)
+--VALUES (57)
 
 -- Step 3: Main query to retrieve lock information
 --query taken from: https://www.simple-talk.com/sql/database-administration/investigating-transactions-using-dynamic-management-objects/
