@@ -1,10 +1,11 @@
-use MattersOfConcurrency;
 
 /*
-create table Demo.SingleTable
+CREATE TABLE Demo.SingleTable
 (
-	singleTableId int identity(1,1) CONSTRAINT PKsingleTable PRIMARY KEY,
-	value varchar(100) CONSTRAINT AKsingleTable UNIQUE,
+    SingleTableId int         IDENTITY(1, 1) CONSTRAINT PKSingleTable PRIMARY KEY,
+    Value         varchar(100),                                                                --*******no key on value for demo purposes******
+    Padding       char(4000)  CONSTRAINT DFTLSingleTable_Padding DEFAULT(REPLICATE('a', 4000)) --so all rows not on single page
+
 )
 */
 
@@ -28,6 +29,14 @@ CREATE TABLE Demo.Interaction
         Message)
 )
 */
+use MattersOfConcurrency;
+
+SELECT 'Demo.SingleTable';
+SELECT *
+FROM   Demo.SingleTable AS ST;
+
+
+SELECT 'Demo.Person and Demo.Interaction';
 SELECT *
 FROM   Demo.Person;
 
@@ -46,5 +55,6 @@ CREATE TABLE dbo.OptimizedLockingDemo
 );
 */
 
+SELECT'dbo.OptimizedLockingDemo'
 SELECT *
 FROM   dbo.OptimizedLockingDemo AS OLD

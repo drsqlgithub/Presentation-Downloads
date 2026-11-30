@@ -1,6 +1,3 @@
-SELECT @@VERSION
-GO
-
 --Turn on SQLCMD Mode to run this script
 
 
@@ -118,47 +115,56 @@ GO
 
 USE $(DataBaseName)
 GO
-
-SELECT CONCAT('Compatibility Level: ', compatibility_level)COLLATE DATABASE_DEFAULT AS SystemProperty
+SELECT @@VERSION
+UNION ALL
+SELECT CONCAT('Compatibility Level: ', compatibility_level) COLLATE DATABASE_DEFAULT AS SystemProperty
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
 UNION ALL
-SELECT collation_name
+SELECT CONCAT('Collation: ',collation_name)
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
 UNION ALL
-SELECT 'READ_COMMITTED_SNAPSHOT Is On'
+SELECT CASE WHEN is_read_committed_snapshot_on = 1 THEN 'READ_COMMITTED_SNAPSHOT Is On'
+            ELSE 'READ_COMMITTED_SNAPSHOT Is Off' END 
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
-    AND is_read_committed_snapshot_on = 1
+UNION ALL
+SELECT CASE WHEN is_accelerated_database_recovery_on = 1 THEN 'Accelerated Database Recovery Is On'   
+            ELSE 'Accelerated Database Recovery Is Off' END 
+FROM   sys.databases
+WHERE  name = '$(DatabaseName)'
+UNION ALL
+SELECT CASE DATABASEPROPERTYEX(DB_NAME(), 'IsOptimizedLockingOn')
+        WHEN 1 THEN 'Optimized Locking Enabled'
+        WHEN 0 THEN 'Optimized Locking Disabled'
+        ELSE 'CheckResultsForOptimizeLockingSetup' END AS optimized_locking_enabled
 UNION ALL
 SELECT CONCAT('Recovery Model: ', recovery_model_desc)
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
 UNION ALL
-SELECT 'Delayed Durability is on'
+SELECT CASE delayed_durability WHEN 1 THEN 'Delayed Durability is on'
+        ELSE 'Delayed Durability is off' END
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
-    AND delayed_durability = 1
+    
+
 UNION ALL
+
 SELECT CONCAT('Containment: ', containment_desc)
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
-    AND containment <> 0
+    
 UNION ALL
 SELECT CONCAT('CreateTime: ', create_date)
 FROM   sys.databases
 WHERE  name = '$(DatabaseName)'
 UNION ALL
-SELECT 'Memory Optimized Operations Enabled'
-WHERE  EXISTS (   SELECT *
-                  FROM   sys.filegroups
-                  WHERE  type_desc = 'MEMORY_OPTIMIZED_DATA_FILEGROUP')
-UNION ALL
-SELECT CASE DATABASEPROPERTYEX(DB_NAME(), 'IsOptimizedLockingOn')
-        WHEN 1 THEN 'OptimizedLockingEnabled'
-        WHEN 0 THEN 'OptimizedLockingDisabled'
-        ELSE 'CheckResultsForOptimizeLockingSetup' END AS optimized_locking_enabled;
+
+SELECT CASE WHEN type_desc = 'MEMORY_OPTIMIZED_DATA_FILEGROUP' THEN 'MemoryOptimizedEnabled' ELSE 'MemoryOptimizedDisabled' END AS memory_optimized_enabled
+FROM   sys.filegroups;
+
 
 GO
 CREATE SCHEMA Demo

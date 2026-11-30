@@ -1,9 +1,11 @@
 PRINT 'You tried to run the entire file'
 GO
-:EXIT
-
 USE MattersOfConcurrency;
 GO
+SELECT CONCAT('(',@@SPID,')')
+GO
+:EXIT
+
 
 -------------------------------------------------
 -- Scenario 1:  Reader (1) Versus (*) Reader (2)
@@ -78,7 +80,7 @@ ROLLBACK;
 GO
 
 -------------------------------------------------
--- Scenario 3b:  (*) Writer (1) Reader (2)
+-- Scenario 3:  (*) Writer (1) Reader (2)
 --             Using READ COMMITTED, Try all of the other rows
 -------------------------------------------------
 
@@ -108,59 +110,10 @@ GO
 --NOTE: Later, we will see READ COMMITTED SNAPSHOT setting that would
 --eliminate the blocking, but would NOT eliminate the performance issues
 
--------------------------------------------------
--- Scenario 4a:  (*) Writer (1) Reader (2)
---				show what we can do with the other rows in the table
--------------------------------------------------
 
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-
-BEGIN TRANSACTION;
-
-SELECT *
-FROM   Demo.SingleTable
-WHERE  Value = 'Fred';
-GO
-
---stop, then run query again after adding rows in part 2
-
-ROLLBACK;
-GO
-
---don't roll back other connection... Go to 4b
-
--------------------------------------------------
--- Scenario 4b:  (*) Writer (1) Reader (2)
---			Show the mess that Read Uncommitted can be
--------------------------------------------------
-
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
-BEGIN TRANSACTION;
-
-SELECT *
-FROM   Demo.SingleTable;
-GO
-
---stop, rollback the other connection and run again
---****************************************************************
---****************************************************************
-
-
-ROLLBACK;
-GO
-
---note: it doesn't seem bad until a user says: "I got these weird results
--- yesterday, but it seems to work now
 
 ---------------------------------------------------
----- Scenario 5:  (*) Reader (1) Writer (2)
+---- Scenario 4:  (*) Reader (1) Writer (2)
 ---------------------------------------------------
 --if @@trancount > 0 ROLLBACK --make sure there's no open transactions
 --SET TRANSACTION ISOLATION LEVEL READ COMMITTED
@@ -184,7 +137,7 @@ GO
 --GO
 
 -------------------------------------------------
--- Scenario 6:  (*) Reader (1) Writer (2)
+-- Scenario 5:  (*) Reader (1) Writer (2)
 -------------------------------------------------
 
 IF @@TRANCOUNT > 0
@@ -223,7 +176,7 @@ WHERE  Value = 'Fred';
 ROLLBACK;
 
 ---------------------------------------------------
----- Scenario 7:  (*) Reader (1) Writer (2)
+---- Scenario 6:  (*) Reader (1) Writer (2)
 ---------------------------------------------------
 --if @@trancount > 0 ROLLBACK --make sure there's no open transactions
 --SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED
@@ -239,7 +192,7 @@ ROLLBACK;
 --GO
 
 -------------------------------------------------
--- Scenario 8:  Foreign Keys and Isolation Levels
+-- Scenario 7/8:  Foreign Keys and Isolation Levels
 -------------------------------------------------
 IF @@TRANCOUNT > 0
     ROLLBACK; --make sure there's no open transactions
@@ -249,14 +202,17 @@ SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 BEGIN TRANSACTION;
 
 UPDATE Demo.Person
-SET    Name = UPPER(Name);
+SET    Name = UPPER(Name); --show locks
+
+SELECT *
+FROM   Demo.Person;
 
 --stop
 ROLLBACK;
 GO
 
 -------------------------------------------------
--- Scenario 10a:  Foreign Keys and Isolation Levels  - CASCADE
+-- Scenario 9a:  Foreign Keys   - CASCADE
 -------------------------------------------------
 
 IF @@TRANCOUNT > 0
@@ -274,54 +230,17 @@ WHERE  InteractionId = 1;
 ROLLBACK;
 GO
 
---all rows, no table lock
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
+--can't even view this row
+select * from demo.person where personId =14
 
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-
-BEGIN TRANSACTION;
-
-UPDATE Demo.Interaction
-SET    Subject = UPPER(Subject),
-       Message = UPPER(Message);
 
 --stop
 ROLLBACK;
 GO
 
---all rows, with table lock
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-
-BEGIN TRANSACTION;
-
-UPDATE Demo.Interaction WITH(TABLOCK)
-SET    Subject = UPPER(Subject),
-       Message = UPPER(Message);
-
---stop
-ROLLBACK;
-
-
---all rows, with table lock
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-
-BEGIN TRANSACTION;
-
-SELECT *
-FROM   Demo.Interaction 
-
---stop
-ROLLBACK;
 
 -------------------------------------------------
--- Scenario 11:  (*) Writer (1) Reader (2)
+-- Scenario 10:  (*) Writer (1) Reader (2)
 --				show the change with READ COMMITTED SNAPSHOT
 -------------------------------------------------
 USE MattersOfConcurrency;
@@ -344,7 +263,7 @@ ROLLBACK;
 GO
 
 -------------------------------------------------
--- Scenario 12:  Deadlock
+-- Scenario 11:  Deadlock
 -------------------------------------------------
 
 USE MattersOfConcurrency;

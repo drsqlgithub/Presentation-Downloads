@@ -68,7 +68,7 @@ ROLLBACK
 BEGIN TRANSACTION
 UPDATE dbo.OptimizedLockingDemo
 SET    SomeValue = SomeValue + 'UPD'
-WHERE  OptimizedLockingDemoId % 2 = 0
+WHERE  OptimizedLockingDemoId % 2 = 0 -- EVEN
 
 SELECT *
 FROM   dbo.OptimizedLockingDemo

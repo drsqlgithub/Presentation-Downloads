@@ -1,9 +1,10 @@
 PRINT 'You tried to run the entire file'
 GO
-:EXIT
-
 USE MattersOfConcurrency;
 GO
+SELECT CONCAT('(',@@SPID,')')
+GO
+:EXIT
 
 -------------------------------------------------
 -- Scenario 1:  (*) Reader
@@ -102,45 +103,13 @@ ALTER TABLE Demo.SingleTable
 --****************************************************************
 --****************************************************************
 
--------------------------------------------------
--- Scenario 4:  (*) Writer (1) Reader (2)
---			Show how things work when we update and then add a row
--------------------------------------------------
 
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-
-BEGIN TRANSACTION;
-
---part 1
-UPDATE Demo.SingleTable
-SET    Value = UPPER(Value)
-WHERE  Value <> 'Fred';
-GO
-
---stop
---****************************************************************
---****************************************************************
-
---part 2
-
-INSERT INTO Demo.SingleTable(Value)
-VALUES('AlternateFred'), ('AlternateBarney');
-
---stop
---****************************************************************
---****************************************************************
-
-ROLLBACK;
-GO
 
 --****************************************************************
 --****************************************************************
 
 ---------------------------------------------------
----- Scenario 5:  (*) Reader (1) Writer (2)
+---- Scenario 4:  (*) Reader (1) Writer (2)
 ----				Show effects a reader can have on writers, if any :)
 ----				Start with READ COMMITTED
 
@@ -171,7 +140,7 @@ GO
 --GO
 
 -------------------------------------------------
--- Scenario 6:  (*) Reader (1) Writer (2)
+-- Scenario 5:  (*) Reader (1) Writer (2)
 --				Show how changes to the table coexist with 
 --              REPEATABLE READs
 -------------------------------------------------
@@ -214,7 +183,7 @@ WHERE Value IN ( 'AlternateFred', 'AlternateBarney' );
 GO
 
 ---------------------------------------------------
----- Scenario 7:  (*) Reader (1) Writer (2)
+---- Scenario 6:  (*) Reader (1) Writer (2)
 ----				Show what the serializable tran doesn't allow
 --
 --CUT FOR TIME: SERIALIZABLE DOESN'T ALLOW ANY MODIFICIATION
@@ -233,7 +202,7 @@ GO
 --GO
 
 -------------------------------------------------
--- Scenario 8:  Foreign Keys and Isolation Levels
+-- Scenario 7:  Foreign Keys and Isolation Levels
 --				Show locks that are caused by FK in READ COMMITTED
 -------------------------------------------------
 
@@ -260,44 +229,48 @@ VALUES('Hello', 'Hello There', SYSDATETIME(), 2);
 ROLLBACK;
 GO
 
+--skipping... it show serializable works the same way in regards
+--to FK locking
+
+---------------------------------------------------
+---- Scenario 8:  Foreign Keys and Isolation Levels
+----              USING SERIALIZABLE
+---------------------------------------------------
+
+--IF @@TRANCOUNT > 0
+--    ROLLBACK; --make sure there's no open transactions
+
+--SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+
+--BEGIN TRANSACTION;
+
+--INSERT INTO Demo.Interaction(Subject, Message, InteractionTime, PersonId)
+--VALUES('Hello', 'Hello There', SYSDATETIME(), 1);
+
+--ROLLBACK;
+--GO
+
+---------------------------------------------------
+---- Scenario 9:  Foreign Keys and Isolation Levels
+----   Shows that FK checks do not change for even SERIALIZABLE
+---------------------------------------------------
+
+--IF @@TRANCOUNT > 0
+--    ROLLBACK; --make sure there's no open transactions
+
+--SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+
+--BEGIN TRANSACTION;
+
+--DELETE FROM Demo.Person --Doesn't fail, so no child rows
+--WHERE Name = 'Arnold';
+
+----stop, show locks 
+--ROLLBACK;
+--GO
+
 -------------------------------------------------
--- Scenario 9:  Foreign Keys and Isolation Levels
---              USING SERIALIZABLE
--------------------------------------------------
-
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-
-BEGIN TRANSACTION;
-
-INSERT INTO Demo.Interaction(Subject, Message, InteractionTime, PersonId)
-VALUES('Hello', 'Hello There', SYSDATETIME(), 1);
-
-ROLLBACK;
-GO
-
--------------------------------------------------
--- Scenario 10:  Foreign Keys and Isolation Levels
--------------------------------------------------
-
-IF @@TRANCOUNT > 0
-    ROLLBACK; --make sure there's no open transactions
-
-SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
-
-BEGIN TRANSACTION;
-
-DELETE FROM Demo.Person --Doesn't fail, so no child rows
-WHERE Name = 'Arnold';
-
---stop, show locks 
-ROLLBACK;
-GO
-
--------------------------------------------------
--- Scenario 10a:  Foreign Keys and Isolation Levels - CASCADE
+-- Scenario 9a:  Foreign Keys  - CASCADE
 -------------------------------------------------
 
 --Make the constraint CASCADE DELETE
@@ -325,7 +298,7 @@ ROLLBACK;
 GO
 
 -------------------------------------------------
--- Scenario 11:  (*) Writer (1) Reader (2)
+-- Scenario 10:  (*) Writer (1) Reader (2)
 --			Show READ COMMITTED SNAPSHOT
 -------------------------------------------------
 
@@ -367,16 +340,9 @@ VALUES('AlternateFred2'), ('AlternateBarney2');
 COMMIT;
 GO
 
-/* Add read committed snapshot setting to db
---change other connection to different tb
-
-ALTER DATABASE MattersOfConcurrency
-SET READ_COMMITTED_SNAPSHOT OFF
-GO
-*/
 
 -------------------------------------------------
--- Scenario 12:  Deadlock
+-- Scenario 11:  Deadlock
 --			Show common deadlock scenario
 -------------------------------------------------
 

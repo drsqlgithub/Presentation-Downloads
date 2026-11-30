@@ -81,7 +81,7 @@ WHERE SomeValue NOT LIKE '[0-9][0-9][0-9][0-9][0-9][0-9]'
 BEGIN TRANSACTION
 UPDATE dbo.OptimizedLockingDemo
 SET    SomeValue = SomeValue + 'UPD'
-WHERE  OptimizedLockingDemoId % 2 = 1
+WHERE  OptimizedLockingDemoId % 2 = 1 --ODD Rows
 
 SELECT *
 FROM   dbo.OptimizedLockingDemo

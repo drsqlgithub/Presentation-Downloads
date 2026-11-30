@@ -1,50 +1,3 @@
-/*
-================================================================================
-TRANSACTION AND LOCKING DIAGNOSTIC QUERY - DMV DOCUMENTATION
-================================================================================
-
-PURPOSE:
---------
-This query uses Dynamic Management Views (DMVs) to diagnose locking and blocking
-issues in SQL Server. It shows what locks are being held by specific sessions
-(or all sessions), what resources they're locking, and if any blocking is occurring.
-
-WHAT ARE DMVs?
---------------
-Dynamic Management Views (DMVs) are special system views in SQL Server that provide
-real-time information about server state, resource usage, queries, connections,
-and transactions. They're essential for monitoring and troubleshooting.
-
-MAIN DMVs USED IN THIS QUERY:
-------------------------------
-1. sys.dm_tran_locks (DTL)
-   - Shows all currently active locks in the database engine
-   - Tells you: WHO has a lock, WHAT they're locking, and what TYPE of lock
-
-2. sys.dm_exec_sessions (DES)
-   - Contains one row per authenticated session
-   - Provides session-level information like login name, connection time
-
-3. sys.dm_exec_connections (DEC)
-   - Shows information about connections to SQL Server
-   - Used here to get the most recent SQL executed by the connection
-
-4. sys.dm_exec_requests (DER)
-   - Shows information about currently executing requests
-   - Used here to identify blocking sessions
-
-5. sys.partitions & sys.indexes
-   - Catalog views to translate internal resource IDs to object/index names
-
-6. sys.dm_exec_sql_text (DEST_C, DEST_R)
-   - Table-valued function that returns the SQL text for a given SQL handle
-
-HOW THIS QUERY WORKS:
----------------------
-*/
-
-USE MattersOfConcurrency;
-
 -- Step 1: Create a table variable to store session IDs (SPIDs) we want to monitor
 -- If this table is empty, the query will show ALL sessions in the database
 DECLARE @spidToWatch table (spid int);
@@ -52,10 +5,15 @@ DECLARE @spidToWatch table (spid int);
 -- Step 2: Insert specific session IDs to monitor (77 and 66 in this example)
 -- You can change these numbers or leave them out to monitor all sessions
 --INSERT INTO @spidToWatch(spid)
---VALUES (57)
+--VALUES (83),(87)
+
+
+USE MattersOfConcurrency;
+
+
 
 -- Step 3: Main query to retrieve lock information
---query taken from: https://www.simple-talk.com/sql/database-administration/investigating-transactions-using-dynamic-management-objects/
+--query taken and modified from: https://www.simple-talk.com/sql/database-administration/investigating-transactions-using-dynamic-management-objects/
 --written by Timothy Ford (adapted from adapted from a chapter of 'Performance Tuning with SQL Server Dynamic Management' by Tim and myself..
 --free ebook version available here: https://www.simple-talk.com/books/sql-books/performance-tuning-with-sql-server-dynamic-management-views/
 
@@ -83,8 +41,38 @@ SELECT
               ELSE 'Unidentified'
          END AS [Parent Object],
          
-         -- Column 4: Lock mode (S=Shared, X=Exclusive, U=Update, IS=Intent Shared, etc.)
-         DTL.request_mode AS [Lock Type],
+
+         -- Column 4: Lock mode
+         DTL.request_mode + '     ' + 
+            CASE DTL.request_mode 
+          
+                WHEN 'S' THEN 'Shared'
+                WHEN 'X' THEN 'Exclusive'
+            WHEN 'U' THEN 'Update'
+            WHEN 'IS' THEN 'Intent Shared'
+            WHEN 'IU' THEN 'Intent Update'
+            WHEN 'IX' THEN 'Intent Exclusive'
+            WHEN 'SIU' THEN 'Shared Intent Update'
+            WHEN 'SIX' THEN 'Shared Intent Exclusive'
+            WHEN 'UIX' THEN 'Update Intent Exclusive'
+            WHEN 'BU' THEN 'Bulk Update'
+            WHEN 'RU' THEN 'Repeatable Read Update'
+            WHEN 'RangeS-S ' THEN 'Range Shared'
+            WHEN 'RangeS-U ' THEN 'Range Shared- >Update'
+            WHEN 'RangeI-N'  THEN 'INSERT Key-Range and Null Resource lock'
+            WHEN 'RangeI-S' THEN 'Key-Range Conversion lock'
+            WHEN 'RangeI-U' THEN 'Key-Range Conversion lock'
+            WHEN 'RangeI-X' THEN 'Key-Range Conversion lock'
+            WHEN 'RangeX-X' THEN 'Key-Range Conversion lock'
+            WHEN 'RangeX-S' THEN 'Key-Range Conversion lock'
+            WHEN 'RangeX-U' THEN 'Key-Range Conversion lock'
+
+            WHEN 'SCH-S' THEN  'Schema Stability'
+            WHEN 'SCH-M' THEN  'Schema ModificationStability'
+            WHEN 'BU' THEN 'Bulk Operations'
+            ELSE 'Other' END
+         
+         AS [Lock Mode Description],
          
          -- Column 5: Whether the lock is GRANTED, WAITING, or CONVERT
          DTL.request_status AS [Request Status],

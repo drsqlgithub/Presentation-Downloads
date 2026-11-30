@@ -1,8 +1,10 @@
 --Viewing data
 USE MattersOfConcurrency;
 GO
-SELECT @@SPID;
+SELECT CONCAT('(',@@SPID,')')
 GO
+
+:EXIT
 
 --**
 --What will be locked?
@@ -32,7 +34,7 @@ SET TRANSACTION ISOLATION LEVEL READ COMMITTED
 BEGIN TRANSACTION
 
 SELECT *
-FROM   Demo.SingleTable 
+FROM   Demo.SingleTable ;
 
 --**
 --What will be locked?
@@ -40,11 +42,16 @@ FROM   Demo.SingleTable
 --****************************************************************
 --****************************************************************
 
+ROLLBACK TRANSACTION
+GO
 
 --This will show you what was locked, by holding the locks for the transaction
 --May not be exactly what is locked, because this can change how things are locked 
 --AS the hint could alter how the locks are taken but it can be a useful thing to 
 --help you see what will be locked.
+
+BEGIN TRANSACTION
+
 SELECT *
 FROM   Demo.SingleTable (HOLDLOCK)
 
@@ -90,27 +97,6 @@ GO
 
 
 
---Description: Show locks held by SNAPSHOT (On Disk Tables) read only transaction
-
---must turn on Snapshot Isolation Capabilities
-ALTER DATABASE MattersOfConcurrency
-	SET ALLOW_SNAPSHOT_ISOLATION ON
-GO
-
-
-SET TRANSACTION ISOLATION LEVEL SNAPSHOT
-BEGIN TRANSACTION
-
-SELECT *
-FROM   Demo.SingleTable
-
---**
---What will be locked?
-
-ROLLBACK TRANSACTION
-GO
-
-
 
 ----------------------------------------------------------------------------------------------------------
 --********************************************************************************************************
@@ -139,23 +125,26 @@ ROLLBACK TRANSACTION
 GO
 
 
---Description: Show locks held by READ COMMITTED modification transaction
+----Description: Show locks held by READ COMMITTED modification transaction
 
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED
-BEGIN TRANSACTION
+--SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+--BEGIN TRANSACTION
 
-UPDATE Demo.SingleTable
-SET Value = 'Fred' 
-WHERE Value like 'F%'
+--UPDATE Demo.SingleTable
+--SET Value = 'Fred' 
+--WHERE Value like 'F%'
 
---**
---What will be locked?
+----**
+----What will be locked?
 
---****************************************************************
---****************************************************************
+----****************************************************************
+----****************************************************************
 
-ROLLBACK TRANSACTION
-GO
+--ROLLBACK TRANSACTION
+--GO
+
+--NOTE: READ COMMITTED ends up with same locks as READ UNCOMMITTED for update
+--but not during operation
 
 
 --Description: Show locks held by REPEATABLE READ modification transaction
@@ -195,20 +184,3 @@ WHERE Value like 'F%'
 ROLLBACK TRANSACTION
 GO
 
---Description: Show locks held by SNAPSHOT (On Disk) modification transaction
-
-SET TRANSACTION ISOLATION LEVEL SNAPSHOT
-BEGIN TRANSACTION
-
-UPDATE Demo.SingleTable
-SET Value = UPPER(Value)
-WHERE Value like 'F%'
-
---**
---What will be locked? (The purpose this time is far different, but still is fairly a hefty cost)
-
-ROLLBACK TRANSACTION
-GO
-
---****************************************************************
---****************************************************************
