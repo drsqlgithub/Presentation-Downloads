@@ -5,7 +5,7 @@ DECLARE @spidToWatch table (spid int);
 -- Step 2: Insert specific session IDs to monitor (77 and 66 in this example)
 -- You can change these numbers or leave them out to monitor all sessions
 --INSERT INTO @spidToWatch(spid)
---VALUES (83),(87)
+--VALUES (104),(103)
 
 
 USE MattersOfConcurrency;

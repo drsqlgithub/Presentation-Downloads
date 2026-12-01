@@ -1,5 +1,7 @@
 USE MattersOfConcurrency;
 
+
+
 -------------------------------------------------
 -- Scenario 1:  Updating One Row, using an indexed column
 --              Optimized Locking, but not READ COMMITTED SNAPSHOT

@@ -11,7 +11,7 @@ UPDATE dbo.OptimizedLockingDemo
 SET    SomeValue = SomeValue  
 WHERE  OptimizedLockingDemoId >= 30000
 
---> without OptLocking or Versioning: blocked
+--> without OptLocking: blocked
 --> with OptLocking but not Versioning: not blocked
 
 --stop
